@@ -1,0 +1,43 @@
+# .github/workflows/convert-to-hls.yml
+name: Convert Video to HLS
+
+on:
+  repository_dispatch:
+    types: [convert-video]
+
+jobs:
+  convert:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
+      - name: Install dependencies
+        run: npm install @supabase/supabase-js
+
+      - name: Download and Convert Video
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          VIDEO_PATH: ${{ github.event.client_payload.videoPath }}
+          COURSE_ID: ${{ github.event.client_payload.courseId }}
+          LESSON_ORDER: ${{ github.event.client_payload.lessonOrder }}
+        run: node scripts/convert-video.js
+
+      - name: Upload artifacts (optional - for debugging)
+        if: failure()
+        uses: actions/upload-artifact@v3
+        with:
+          name: conversion-logs
+          path: logs/
